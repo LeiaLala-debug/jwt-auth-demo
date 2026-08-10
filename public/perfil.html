@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Perfil</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card" id="app">Cargando...</div>
+
+<script>
+async function cargarPerfil() {
+  const app = document.getElementById('app');
+  const token = localStorage.getItem('token');
+
+  if (!token) {
+    return mostrarAccesoDenegado(app, 401, 'Token inválido o expirado');
+  }
+
+  try {
+    const res = await fetch('/api/perfil', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      const data = await res.json().catch(() => ({}));
+      return mostrarAccesoDenegado(app, res.status, data.mensaje || 'Token inválido o expirado');
+    }
+
+    const data = await res.json();
+    const shortToken = token.slice(0, 12) + '...';
+
+    app.innerHTML = `
+      <h1>Perfil de usuario</h1>
+      <div class="msg msg-ok">Token válido &check; · Authorization: Bearer ${shortToken}</div>
+      <div class="field">Email: <b>${data.data.email}</b></div>
+      <div class="field">Rol: <b>${data.data.role}</b></div>
+      <div class="field">Expira: <b>en 15 minutos</b></div>
+      <div class="row">
+        <button class="btn-secondary" onclick="cerrarSesion()">Cerrar sesión</button>
+      </div>
+      <div class="hint">Respuestas esperadas: 200 OK con datos del usuario</div>
+    `;
+  } catch (e) {
+    mostrarAccesoDenegado(app, 401, 'No se pudo validar el token');
+  }
+}
+
+function mostrarAccesoDenegado(app, code, mensaje) {
+  app.innerHTML = `
+    <h1>No autorizado</h1>
+    <div class="msg msg-error">${code} — ${mensaje}. Inicia sesión nuevamente.</div>
+    <div class="hint">Cabecera requerida:</div>
+    <pre>Authorization: Bearer &lt;tu-token-jwt&gt;
+Content-Type: application/json</pre>
+    <div class="row">
+      <button class="btn-primary" onclick="location.href='index.html'">Volver a Login</button>
+    </div>
+  `;
+}
+
+function cerrarSesion() {
+  localStorage.removeItem('token');
+  location.href = 'index.html';
+}
+
+cargarPerfil();
+</script>
+</body>
+</html>

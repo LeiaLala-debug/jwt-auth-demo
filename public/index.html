@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Login (JWT)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <h1>Iniciar sesión</h1>
+
+    <label for="email">Email</label>
+    <input id="email" type="email" placeholder="usuario@correo.com" value="demo@mail.com">
+
+    <label for="password">Contraseña</label>
+    <input id="password" type="password" placeholder="********" value="123456">
+
+    <div class="row">
+      <button class="btn-primary" onclick="login()">Ingresar</button>
+      <button class="btn-secondary" onclick="location.href='perfil.html'">Ir a Perfil (requiere token)</button>
+    </div>
+
+    <div id="msg"></div>
+  </div>
+
+<script>
+async function login() {
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const msgEl = document.getElementById('msg');
+  msgEl.innerHTML = '';
+
+  try {
+    const res = await fetch('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+
+    if (res.ok && data.ok) {
+      localStorage.setItem('token', data.token);
+      msgEl.innerHTML = `<div class="msg msg-ok">Respuesta: { ok: true, token: '${data.token.slice(0, 12)}...' } · ${res.status} OK</div>`;
+    } else {
+      msgEl.innerHTML = `<div class="msg msg-error">${data.mensaje || 'Error'} · ${res.status}</div>`;
+    }
+  } catch (e) {
+    msgEl.innerHTML = `<div class="msg msg-error">No se pudo conectar con el servidor</div>`;
+  }
+}
+</script>
+</body>
+</html>
